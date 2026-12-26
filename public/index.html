@@ -1,0 +1,2447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>RAIDEN ANTHOLOGY WEB — Raiden, Raiden II &amp; Raiden DX (2P Online Co-op)</title>
+  <meta name="description" content="Play Raiden (1990), Raiden II (1993), and Raiden DX (1994) in your browser with 60 FPS 2-Player Online Lockstep Co-op over WebRTC P2P & Cloudflare Durable Objects." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b101b'/%3E%3Cpath d='M32 6L42 36L56 46L39 48L36 58H28L25 48L8 46L22 36Z' fill='%23ef4444'/%3E%3Cpath d='M32 14L37 36H27Z' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-deep: #060911;
+      --bg-panel: #0d1320;
+      --bg-panel-hi: #141d30;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(148, 163, 184, 0.34);
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.35);
+      --blue: #38bdf8;
+      --blue-glow: rgba(56, 189, 248, 0.35);
+      --purple: #a855f7;
+      --gold: #f59e0b;
+      --green: #10b981;
+      --topbar-h: 50px;
+      --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(239, 68, 68, 0.10), transparent 55%),
+        radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.08), transparent 55%),
+        var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    body.focus-mode #topbar,
+    body.focus-mode .bezel {
+      display: none !important;
+    }
+    body.focus-mode #workspace {
+      height: 100vh;
+      padding: 6px;
+    }
+
+    /* =====================================================================
+       TOP TACTICAL BAR
+       ===================================================================== */
+    #topbar {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      background: rgba(10, 14, 24, 0.94);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      z-index: 30;
+      position: relative;
+    }
+
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 13px;
+      white-space: nowrap;
+      padding-right: 6px;
+    }
+
+    .brand-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--red), #b91c1c);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      box-shadow: 0 0 12px var(--red-glow);
+      flex-shrink: 0;
+    }
+
+    .brand small {
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      display: block;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    /* Game Switcher Pills */
+    .game-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .game-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+
+    .game-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .game-tab.active {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.92), rgba(185, 28, 28, 0.92));
+      color: #fff;
+      box-shadow: 0 1px 10px var(--red-glow);
+    }
+
+    .game-tab[data-game="raiden2eua"].active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.92), rgba(2, 132, 199, 0.92));
+      box-shadow: 0 1px 10px var(--blue-glow);
+    }
+
+    .game-tab[data-game="raidendxu"].active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.92), rgba(126, 34, 206, 0.92));
+      box-shadow: 0 1px 10px rgba(168, 85, 247, 0.35);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: var(--border-hi);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #fff;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .btn.gold {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #fcd34d;
+    }
+
+    .btn.gold:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.42);
+      color: #fca5a5;
+    }
+
+    .btn.active-toggle {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
+    /* Status Pill */
+    #net-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-dim);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    #net-pill:hover {
+      border-color: var(--border-hi);
+      color: var(--text-main);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    #net-pill.waiting .status-dot {
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    #net-pill.online .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    #net-pill.online {
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+    }
+
+    #net-pill.drift .status-dot {
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+    }
+
+    /* =====================================================================
+       MAIN COCKPIT WORKSPACE (LEFT BEZEL | VERTICAL 3:4 STAGE | RIGHT BEZEL)
+       ===================================================================== */
+    #workspace {
+      height: calc(100vh - var(--topbar-h));
+      width: 100%;
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 270px;
+      align-items: stretch;
+      gap: 14px;
+      padding: 12px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bezel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(16, 23, 38, 0.88), rgba(10, 15, 26, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+    }
+
+    .panel-title {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .game-hero-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+      color: #fff;
+    }
+
+    .game-hero-sub {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .spec-chip {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.11);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    .spec-chip label {
+      display: block;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .spec-chip span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Squadron Pilots Card */
+    .pilot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 11.5px;
+    }
+
+    .pilot-id {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+    }
+
+    .pilot-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .pilot-tag.p1 {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .pilot-tag.p2 {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .pilot-state {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .pilot-state.ready {
+      color: #6ee7b7;
+    }
+
+    /* Weapons Legend */
+    .weapon-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .weapon-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .weapon-orb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .weapon-orb.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .weapon-orb.blue { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+    .weapon-orb.purple { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+    .weapon-orb.gold { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+    /* Live Interactive Keycaps */
+    .keycap-board {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .keycap-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      width: 126px;
+      margin: 0 auto;
+    }
+
+    .keycap-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .keycap {
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.9);
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+      transition: all 0.06s ease;
+      cursor: pointer;
+    }
+
+    .keycap small {
+      font-family: var(--font-ui);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .keycap.lit {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: var(--red);
+      color: #fff;
+      box-shadow: 0 0 12px var(--red-glow);
+      transform: translateY(1px);
+    }
+
+    .keycap[data-btn="bomb"].lit {
+      background: rgba(245, 158, 11, 0.30);
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+    }
+
+    .keycap[data-btn="up"].lit,
+    .keycap[data-btn="down"].lit,
+    .keycap[data-btn="left"].lit,
+    .keycap[data-btn="right"].lit {
+      background: rgba(56, 189, 248, 0.26);
+      border-color: var(--blue);
+      box-shadow: 0 0 12px var(--blue-glow);
+    }
+
+    /* Segmented Controls in Right Bezel */
+    .seg-control {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 5px 4px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.24);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    /* =====================================================================
+       CENTER ARCADE CABINET STAGE (3:4 VERTICAL + TATE ROTATION)
+       ===================================================================== */
+    #stage-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #cabinet-frame {
+      position: relative;
+      height: 100%;
+      max-height: 100%;
+      max-width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.8),
+        0 20px 55px rgba(0, 0, 0, 0.72),
+        0 0 40px rgba(239, 68, 68, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease;
+    }
+
+    /* 90-degree TATE mode for rotated vertical monitors */
+    #stage-wrap.tate-90 #cabinet-frame {
+      height: auto;
+      width: min(100%, calc((100vh - var(--topbar-h) - 24px) * 4 / 3));
+      aspect-ratio: 4 / 3;
+    }
+
+    #stage-wrap.tate-90 #canvas {
+      transform: rotate(90deg);
+      width: 75%;
+      height: 133.3333%;
+    }
+
+    #canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+      outline: none;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      object-fit: contain;
+    }
+
+    #canvas.smooth {
+      image-rendering: auto;
+    }
+
+    /* Subtle CRT Scanline + Vignette Overlay */
+    #crt-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.28) 0px,
+          rgba(0, 0, 0, 0.28) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.42) 100%);
+      z-index: 5;
+    }
+
+    #crt-overlay.enabled {
+      opacity: 1;
+    }
+
+    /* Boot & Sync Overlay inside Cabinet */
+    #boot-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(239, 68, 68, 0.16), transparent 60%),
+        rgba(6, 9, 17, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 10px;
+      transition: opacity 0.22s ease;
+    }
+
+    #boot-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .boot-emblem {
+      font-size: 32px;
+      filter: drop-shadow(0 0 16px var(--red-glow));
+    }
+
+    #boot-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    #boot-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      max-width: 300px;
+    }
+
+    .progress-track {
+      width: min(260px, 85%);
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    #boot-progress {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--red), var(--gold), var(--blue));
+      transition: width 0.14s ease;
+    }
+
+    #boot-detail {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    /* Sync Banner (Non-blocking or Mid-game State Stream) */
+    #sync-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      background: rgba(6, 9, 17, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #sync-overlay.active {
+      display: flex;
+    }
+
+    #sync-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width 0.1s ease;
+    }
+
+    /* Floating Exit Focus Pill */
+    #exit-focus-btn {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 40;
+      display: none;
+      opacity: 0.55;
+    }
+    #exit-focus-btn:hover { opacity: 1; }
+    body.focus-mode #exit-focus-btn { display: inline-flex; }
+
+    /* =====================================================================
+       MOBILE TOUCH DECK (PORTRAIT-FIRST 1:1 RELATIVE FLIGHT PAD)
+       ===================================================================== */
+    #touch-deck {
+      display: none;
+      background: rgba(9, 13, 23, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      touch-action: none;
+    }
+
+    #touch-deck.visible {
+      display: grid;
+      grid-template-columns: 1fr auto;
+    }
+
+    #flight-pad {
+      position: relative;
+      height: 122px;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at center, rgba(56, 189, 248, 0.10), transparent 70%),
+        rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #flight-puck {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.7), rgba(2, 132, 199, 0.25));
+      border: 2px solid var(--blue);
+      box-shadow: 0 0 14px var(--blue-glow);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.12s ease;
+    }
+
+    #flight-puck.active {
+      opacity: 1;
+    }
+
+    .touch-right {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .touch-aux {
+      display: flex;
+      gap: 6px;
+    }
+
+    .touch-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .touch-action-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid rgba(239, 68, 68, 0.65);
+      background: radial-gradient(circle at 35% 30%, rgba(239, 68, 68, 0.45), rgba(127, 29, 29, 0.7));
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .touch-action-btn.bomb {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: radial-gradient(circle at 35% 30%, rgba(245, 158, 11, 0.45), rgba(146, 64, 14, 0.7));
+    }
+
+    .touch-action-btn.pressed {
+      transform: scale(0.93);
+      filter: brightness(1.3);
+    }
+
+    /* =====================================================================
+       MODALS (ROOMS / CONTROLS) & TOASTS
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.76);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(500px, 100%);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .input {
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text-main);
+      padding: 0 11px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--blue);
+    }
+
+    .room-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .room-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+    }
+
+    .room-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .room-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .bind-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bind-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.10);
+      font-size: 12px;
+    }
+
+    .bind-btn {
+      min-width: 90px;
+      height: 28px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .bind-btn.listening {
+      border-color: var(--gold);
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.22);
+    }
+
+    #toast-wrap {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      z-index: 80;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.25s ease;
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (max-width: 1120px) {
+      #workspace {
+        grid-template-columns: 1fr;
+        padding: 8px;
+      }
+      .bezel {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      #topbar {
+        height: auto;
+        min-height: 44px;
+        flex-wrap: wrap;
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .bar-group {
+        flex-wrap: wrap;
+      }
+      .brand span { display: none; }
+      .hide-sm { display: none !important; }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      #workspace {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+        padding: 4px;
+      }
+      #touch-deck {
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP TACTICAL BAR -->
+  <header id="topbar">
+    <div class="bar-group">
+      <div class="brand">
+        <div class="brand-badge">✈</div>
+        <span>RAIDEN<small>ANTHOLOGY 90–94</small></span>
+      </div>
+
+      <div class="game-tabs" role="tablist" aria-label="Select Raiden Game">
+        <button class="game-tab active" data-game="raidenu" role="tab">Raiden '90</button>
+        <button class="game-tab" data-game="raiden2eua" role="tab">Raiden II '93</button>
+        <button class="game-tab" data-game="raidendxu" role="tab">Raiden DX '94</button>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <button id="btn-coin" class="btn gold" title="Insert Arcade Coin (Key: 5)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 10.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 1.7-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2 2.5-.9 2.5-2"/></svg>
+        Coin
+      </button>
+      <button id="btn-start" class="btn" title="Start / Drop-In (Key: Enter or 1)">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg>
+        Start
+      </button>
+
+      <button id="net-pill" title="Open Online Co-op Rooms (F2)">
+        <span class="status-dot"></span>
+        <span id="net-pill-text">Solo / Local 2P</span>
+      </button>
+
+      <button id="btn-rooms" class="btn primary" title="Host or Join 2P Online Co-op (F2)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        Co-op
+      </button>
+      <button id="btn-invite" class="btn" style="display:none;" title="Copy 1-Click Co-op Invite Link">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        Invite
+      </button>
+      <button id="btn-resync" class="btn gold" style="display:none;" title="Re-synchronize Arcade State with P2">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        Sync
+      </button>
+      <button id="btn-leave" class="btn danger" style="display:none;" title="Leave Online Room">Leave</button>
+    </div>
+
+    <div class="bar-group">
+      <button id="btn-mute" class="btn" title="Toggle Audio">
+        <svg id="icon-audio-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="icon-audio-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="display:none;" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+      <button id="btn-controls" class="btn" title="Keyboard, Autofire & Gamepad Settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h.01M12 13h.01M16 13h.01M7 16h10"/></svg>
+        Controls
+      </button>
+      <button id="btn-touch-toggle" class="btn" title="Toggle Touch Controls">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      </button>
+      <button id="btn-focus" class="btn hide-sm" title="Clean Focus Mode (F9)">Focus</button>
+      <button id="btn-fullscreen" class="btn hide-sm" title="Fullscreen (F11)">FS</button>
+    </div>
+  </header>
+
+  <button id="exit-focus-btn" class="btn">Show HUD (F9)</button>
+
+  <!-- MAIN COCKPIT WORKSPACE -->
+  <main id="workspace">
+    <!-- LEFT ARCADE BEZEL -->
+    <aside class="bezel" aria-label="Mission & Squadron Status">
+      <section class="panel">
+        <div class="panel-title">
+          <span>ACTIVE CABINET</span>
+          <span id="meta-year" style="color:var(--gold)">1990</span>
+        </div>
+        <div id="meta-title" class="game-hero-title">RAIDEN</div>
+        <div id="meta-sub" class="game-hero-sub">Seibu Kaihatsu vertical shoot 'em up — classic 2-player simultaneous co-op.</div>
+        <div class="spec-grid">
+          <div class="spec-chip">
+            <label>Resolution</label>
+            <span id="meta-res">224×256 (3:4)</span>
+          </div>
+          <div class="spec-chip">
+            <label>Frame Rate</label>
+            <span id="meta-fps">60 FPS</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>SQUADRON LINK</span>
+          <span id="bezel-transport" style="color:var(--blue)">LOCAL</span>
+        </div>
+        <div class="pilot-row">
+          <div class="pilot-id"><span class="pilot-tag p1">P1</span> Red Fighter</div>
+          <span id="p1-state" class="pilot-state ready">ACTIVE</span>
+        </div>
+        <div class="pilot-row">
+          <div class="pilot-id"><span class="pilot-tag p2">P2</span> Blue Fighter</div>
+          <span id="p2-state" class="pilot-state">LOCAL / OPEN</span>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:2px;">
+          <button id="bezel-host-btn" class="btn primary" style="flex:1;">Host 2P Co-op</button>
+          <button id="bezel-join-btn" class="btn" style="flex:1;">Rooms (F2)</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title"><span>WEAPON SYSTEMS</span></div>
+        <div class="weapon-list">
+          <div class="weapon-item"><span class="weapon-orb red"></span><span><strong>Red Vulcan</strong> — Wide spread shot</span></div>
+          <div class="weapon-item"><span class="weapon-orb blue"></span><span><strong>Blue Laser</strong> — High-DPS beam</span></div>
+          <div class="weapon-item"><span class="weapon-orb purple"></span><span><strong>Purple Plasma</strong> — Lock-on beam (II/DX)</span></div>
+          <div class="weapon-item"><span class="weapon-orb gold"></span><span><strong>M / H Pods</strong> — Nuclear &amp; Homing missiles</span></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER 3:4 ARCADE STAGE -->
+    <section id="stage-wrap">
+      <div id="cabinet-frame">
+        <canvas id="canvas" width="224" height="256" tabindex="0"></canvas>
+        <div id="crt-overlay"></div>
+
+        <!-- Boot / Download Progress -->
+        <div id="boot-overlay">
+          <div class="boot-emblem">✈</div>
+          <div id="boot-title">Loading Raiden</div>
+          <div id="boot-sub">Initializing FBNeo WebAssembly Arcade Hardware...</div>
+          <div class="progress-track"><div id="boot-progress"></div></div>
+          <div id="boot-detail">Checking IndexedDB cache...</div>
+        </div>
+
+        <!-- Hot-Join State Sync Overlay -->
+        <div id="sync-overlay">
+          <div style="font-size:26px;">⚡</div>
+          <div id="sync-title" style="font-weight:800; font-size:15px;">Synchronizing Arcade Hardware...</div>
+          <div class="progress-track"><div id="sync-bar-fill"></div></div>
+          <div id="sync-sub" style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim);">Streaming compressed savestate...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT ARCADE BEZEL -->
+    <aside class="bezel" aria-label="Controls & Cabinet Options">
+      <section class="panel">
+        <div class="panel-title">
+          <span>LIVE CONTROLS</span>
+          <span id="gamepad-indicator" style="color:var(--text-muted)">KEYBOARD</span>
+        </div>
+        <div class="keycap-board">
+          <div class="keycap-dpad">
+            <div></div>
+            <div class="keycap" data-btn="up" id="cap-up">W</div>
+            <div></div>
+            <div class="keycap" data-btn="left" id="cap-left">A</div>
+            <div class="keycap" data-btn="down" id="cap-down">S</div>
+            <div class="keycap" data-btn="right" id="cap-right">D</div>
+          </div>
+          <div class="keycap-actions">
+            <div class="keycap" data-btn="fire" id="cap-fire">J <small>FIRE</small></div>
+            <div class="keycap" data-btn="bomb" id="cap-bomb">K <small>BOMB</small></div>
+            <div class="keycap" data-btn="coin" id="cap-coin">5 <small>COIN</small></div>
+            <div class="keycap" data-btn="start" id="cap-start">Enter <small>START</small></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>HOLD-TO-AUTOFIRE</span>
+          <span style="color:var(--red)">RAPID</span>
+        </div>
+        <div class="seg-control" id="autofire-seg">
+          <button class="seg-btn" data-autofire="off">OFF</button>
+          <button class="seg-btn active" data-autofire="15hz">15 Hz</button>
+          <button class="seg-btn" data-autofire="30hz">30 Hz</button>
+        </div>
+
+        <div class="panel-title" style="margin-top:4px;">
+          <span>LOCKSTEP DELAY</span>
+          <span style="color:var(--blue)">FRAMES</span>
+        </div>
+        <div class="seg-control" id="delay-seg">
+          <button class="seg-btn" data-delay="1">1f</button>
+          <button class="seg-btn active" data-delay="2">2f</button>
+          <button class="seg-btn" data-delay="3">3f</button>
+          <button class="seg-btn" data-delay="4">4f</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title"><span>DISPLAY &amp; CABINET</span></div>
+        <div class="toggle-grid">
+          <button id="btn-crt" class="btn">CRT Lines</button>
+          <button id="btn-sharp" class="btn active-toggle">Pixel Sharp</button>
+          <button id="btn-tate" class="btn">90° TATE</button>
+          <button id="btn-bezel-controls" class="btn">Remap Keys</button>
+        </div>
+        <div style="font-size:10.5px; color:var(--text-muted); line-height:1.4;">
+          <strong>Tip:</strong> Press <kbd>5</kbd> to insert coin and <kbd>Enter</kbd> to launch. In Online Co-op, both pilots play on the exact same vertical screen at 60 FPS!
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- MOBILE PORTRAIT TOUCH DECK -->
+  <section id="touch-deck" aria-label="Touch Flight Controls">
+    <div id="flight-pad">
+      <span>Drag Anywhere to Fly (1:1)</span>
+      <div id="flight-puck"></div>
+    </div>
+    <div class="touch-right">
+      <div class="touch-aux">
+        <button id="touch-coin" class="btn gold" style="height:28px;">COIN</button>
+        <button id="touch-start" class="btn" style="height:28px;">START</button>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-fire" class="touch-action-btn">FIRE<small style="font-size:9px;opacity:.8">AUTO</small></button>
+        <button id="touch-bomb" class="touch-action-btn bomb">BOMB<small style="font-size:9px;opacity:.8">NUKE</small></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ONLINE CO-OP ROOMS MODAL -->
+  <div id="modal-rooms" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rooms-heading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="rooms-heading">🌐 2-Player Online Co-op (60 FPS Lockstep)</h2>
+        <button class="btn" data-close="modal-rooms">✕</button>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="room-code-input">Room Code</label>
+          <input id="room-code-input" class="input" placeholder="e.g. ACE42" maxlength="16" />
+        </div>
+        <div class="field">
+          <label for="room-name-input">Sortie Name (Host)</label>
+          <input id="room-name-input" class="input" placeholder="Raiden Co-op" maxlength="40" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button id="btn-host-room" class="btn primary" style="flex:1; height:36px;">🚀 Host &amp; Copy Invite</button>
+        <button id="btn-join-room" class="btn" style="flex:1; height:36px;">🎮 Join Code</button>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
+        <span style="font-size:11px; font-weight:800; letter-spacing:0.1em; color:var(--text-muted); text-transform:uppercase;">Live Open Sorties</span>
+        <button id="btn-refresh-rooms" class="btn" style="height:26px; font-size:11px;">↻ Refresh</button>
+      </div>
+
+      <div id="room-list" class="room-list">
+        <div style="text-align:center; padding:18px; color:var(--text-muted); font-size:12px;">Click Refresh to scan open sorties.</div>
+      </div>
+
+      <div style="font-size:11px; color:var(--text-muted); line-height:1.45;">
+        Direct <strong>WebRTC P2P DataChannels</strong> with automatic CGNAT-proof Cloudflare Durable Object fallback. Host can switch between Raiden 1, II, and DX mid-session and Player 2 follows automatically.
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS & KEYBIND MODAL -->
+  <div id="modal-controls" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="controls-heading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="controls-heading">⌨ Controls, Autofire &amp; Gamepads</h2>
+        <button class="btn" data-close="modal-controls">✕</button>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px;">
+          <button id="preset-wasd" class="btn">WASD + J / K</button>
+          <button id="preset-arrows" class="btn">Arrows + Z / X</button>
+        </div>
+        <button id="btn-reset-binds" class="btn danger">Reset Defaults</button>
+      </div>
+
+      <div id="bind-list" class="bind-list"></div>
+
+      <div style="font-size:11.5px; color:var(--text-dim); line-height:1.45; background:rgba(255,255,255,0.03); padding:10px 12px; border-radius:8px; border:1px solid var(--border);">
+        <strong>Local 2P Keyboard (Solo mode):</strong> Numpad 8/5/4/6 Move, Num1 Fire, Num3 Bomb, Num0 / 6 Coin, NumEnter / 2 Start.<br />
+        <strong>USB / Bluetooth Gamepads:</strong> Plug &amp; play for P1 &amp; P2 — D-Pad or Left Stick to fly, A/X Fire, B/RB Bomb, Y/LB Rapid-Fire, Select Coin, Start Launch.
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-wrap"></div>
+
+  <script src="relay_config.js"></script>
+  <script src="cores/fbneo_libretro.js"></script>
+  <script src="raiden_input.js"></script>
+  <script src="raiden_net.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. CONSTANTS & GAME CATALOG
+      // =========================================================================
+      const DB_NAME = "raidenweb_cache_v1";
+      const DB_STORE = "blobs";
+      const CORE_CACHE_KEY = "fbneo_libretro.wasm.v1";
+
+      const GAMES = {
+        raidenu: {
+          id: "raidenu",
+          title: "RAIDEN",
+          fullTitle: "Raiden (1990)",
+          year: "1990",
+          sub: "Seibu Kaihatsu original arcade classic (US Set 1). Crisp Red Vulcan & Blue Laser action.",
+          res: "224×256 (3:4)",
+          w: 224,
+          h: 256,
+        },
+        raiden2eua: {
+          id: "raiden2eua",
+          title: "RAIDEN II",
+          fullTitle: "Raiden II (1993)",
+          year: "1993",
+          sub: "Balanced US Set 1 introducing the iconic Purple Plasma Laser and Cluster Scatter Bombs.",
+          res: "240×320 (3:4)",
+          w: 240,
+          h: 320,
+        },
+        raidendxu: {
+          id: "raidendxu",
+          title: "RAIDEN DX",
+          fullTitle: "Raiden DX (1994)",
+          year: "1994",
+          sub: "Deluxe arcade revision with Training, Novice & Expert courses, radar secrets, and remixed stages.",
+          res: "240×320 (3:4)",
+          w: 240,
+          h: 320,
+        },
+      };
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const initialGameParam = (urlParams.get("game") || "").toLowerCase();
+      let currentGame = GAMES[initialGameParam] ? initialGameParam : "raidenu";
+
+      let romManifest = null;
+      let cachedWasmBinary = null;
+      const cachedRomZips = new Map();
+
+      let activeModule = null;
+      let fnSimulateInput = null;
+      let fnSaveStateInfo = null;
+      let fnLoadState = null;
+      let fnGetFrameCount = null;
+      let emulatorReady = false;
+      let bootInProgress = false;
+      let bootSequence = 0;
+      let coreFrameCount = 0;
+      let audioMuted = false;
+
+      // FPS counter
+      let fpsFrames = 0;
+      let fpsLastMs = performance.now();
+      let measuredFps = 60;
+
+      // =========================================================================
+      // 2. DOM REFERENCES & TOASTS
+      // =========================================================================
+      const elBootOverlay = document.getElementById("boot-overlay");
+      const elBootTitle = document.getElementById("boot-title");
+      const elBootSub = document.getElementById("boot-sub");
+      const elBootProgress = document.getElementById("boot-progress");
+      const elBootDetail = document.getElementById("boot-detail");
+      const elSyncOverlay = document.getElementById("sync-overlay");
+      const elSyncTitle = document.getElementById("sync-title");
+      const elSyncSub = document.getElementById("sync-sub");
+      const elSyncBar = document.getElementById("sync-bar-fill");
+      const elNetPill = document.getElementById("net-pill");
+      const elNetPillText = document.getElementById("net-pill-text");
+      const elBtnInvite = document.getElementById("btn-invite");
+      const elBtnResync = document.getElementById("btn-resync");
+      const elBtnLeave = document.getElementById("btn-leave");
+      const elCrtOverlay = document.getElementById("crt-overlay");
+      const elStageWrap = document.getElementById("stage-wrap");
+
+      function showToast(msg) {
+        const wrap = document.getElementById("toast-wrap");
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      function setBootStatus(title, sub, pct, detail) {
+        elBootOverlay.classList.remove("hidden");
+        if (title !== null) elBootTitle.textContent = title;
+        if (sub !== null) elBootSub.textContent = sub;
+        if (pct !== null) elBootProgress.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        if (detail !== null) elBootDetail.textContent = detail;
+      }
+
+      function hideBootOverlay() {
+        elBootOverlay.classList.add("hidden");
+        document.getElementById("canvas")?.focus();
+      }
+
+      function setSyncProgress(text, pct) {
+        if (!text) {
+          elSyncOverlay.classList.remove("active");
+          return;
+        }
+        elSyncOverlay.classList.add("active");
+        elSyncSub.textContent = text;
+        elSyncBar.style.width = `${Math.max(0, Math.min(100, pct || 0))}%`;
+      }
+
+      function updateGameChrome(gameId) {
+        const g = GAMES[gameId] || GAMES.raidenu;
+        document.getElementById("meta-title").textContent = g.title;
+        document.getElementById("meta-year").textContent = g.year;
+        document.getElementById("meta-sub").textContent = g.sub;
+        document.getElementById("meta-res").textContent = g.res;
+        document.querySelectorAll(".game-tab").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-game") === gameId);
+        });
+      }
+
+      // =========================================================================
+      // 3. INDEXEDDB CACHE & FETCH HELPERS
+      // =========================================================================
+      function openCacheDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(DB_STORE)) {
+              req.result.createObjectStore(DB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbGet(key) {
+        try {
+          const db = await openCacheDB();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_STORE, "readonly");
+            const req = tx.objectStore(DB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function idbSet(key, val) {
+        try {
+          const db = await openCacheDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_STORE, "readwrite");
+            tx.objectStore(DB_STORE).put(val, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      }
+
+      async function gzipDecompress(uint8) {
+        const ds = new DecompressionStream("gzip");
+        const writer = ds.writable.getWriter();
+        writer.write(uint8);
+        writer.close();
+        const buf = await new Response(ds.readable).arrayBuffer();
+        return new Uint8Array(buf);
+      }
+
+      async function fetchWithProgress(url, onProgress) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+        const total = Number.parseInt(res.headers.get("Content-Length") || "0", 10);
+        if (!res.body || !total) {
+          const buf = await res.arrayBuffer();
+          if (onProgress) onProgress(buf.byteLength, buf.byteLength);
+          return new Uint8Array(buf);
+        }
+        const reader = res.body.getReader();
+        const chunks = [];
+        let loaded = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          loaded += value.byteLength;
+          if (onProgress) onProgress(loaded, total);
+        }
+        const out = new Uint8Array(loaded);
+        let offset = 0;
+        for (const c of chunks) {
+          out.set(c, offset);
+          offset += c.byteLength;
+        }
+        return out;
+      }
+
+      async function ensureCoreWasmLoaded() {
+        if (cachedWasmBinary) return cachedWasmBinary;
+        const fromIdb = await idbGet(CORE_CACHE_KEY);
+        if (fromIdb && fromIdb.byteLength > 40000000) {
+          cachedWasmBinary = new Uint8Array(fromIdb);
+          setBootStatus(null, null, 38, "Loaded FBNeo WASM Core from IndexedDB");
+          return cachedWasmBinary;
+        }
+
+        const gzBytes = await fetchWithProgress("cores/fbneo_libretro.wasm.bin", (loaded, total) => {
+          const ratio = total ? loaded / total : 0.5;
+          setBootStatus(
+            null,
+            null,
+            5 + ratio * 28,
+            `Downloading FBNeo Core — ${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MiB`
+          );
+        });
+        setBootStatus(null, null, 36, "Decompressing FBNeo WebAssembly Engine...");
+        cachedWasmBinary = await gzipDecompress(gzBytes);
+        await idbSet(CORE_CACHE_KEY, cachedWasmBinary);
+        return cachedWasmBinary;
+      }
+
+      async function loadRomArchive(romId, pctStart, pctEnd) {
+        if (cachedRomZips.has(romId)) return cachedRomZips.get(romId);
+        if (!romManifest) {
+          const res = await fetch("roms/roms.manifest.json");
+          romManifest = await res.json();
+        }
+        const entry = romManifest[romId];
+        if (!entry) throw new Error(`Missing manifest entry for ${romId}`);
+
+        const cacheKey = `rom.${romId}.${entry.crc32}`;
+        const cached = await idbGet(cacheKey);
+        if (cached && cached.byteLength === entry.size) {
+          const arr = new Uint8Array(cached);
+          cachedRomZips.set(romId, arr);
+          setBootStatus(null, null, pctEnd, `Loaded ${entry.name} from IndexedDB cache`);
+          return arr;
+        }
+
+        let resultBytes;
+        if (entry.chunked && Array.isArray(entry.chunks)) {
+          let downloaded = 0;
+          const parts = [];
+          for (let i = 0; i < entry.chunks.length; i++) {
+            const part = await fetchWithProgress(entry.chunks[i], (loaded) => {
+              const ratio = Math.min(1, (downloaded + loaded) / entry.size);
+              setBootStatus(
+                null,
+                null,
+                pctStart + ratio * (pctEnd - pctStart),
+                `Downloading ${entry.name} (${i + 1}/${entry.chunks.length}) — ${((downloaded + loaded) / 1048576).toFixed(1)} MiB`
+              );
+            });
+            downloaded += part.byteLength;
+            parts.push(part);
+          }
+          resultBytes = new Uint8Array(entry.size);
+          let off = 0;
+          for (const p of parts) {
+            resultBytes.set(p, off);
+            off += p.byteLength;
+          }
+        } else {
+          resultBytes = await fetchWithProgress(entry.url, (loaded, total) => {
+            const ratio = total ? loaded / total : 0.5;
+            setBootStatus(
+              null,
+              null,
+              pctStart + ratio * (pctEnd - pctStart),
+              `Downloading ${entry.name} — ${(loaded / 1048576).toFixed(1)} / ${(entry.size / 1048576).toFixed(1)} MiB`
+            );
+          });
+        }
+
+        cachedRomZips.set(romId, resultBytes);
+        await idbSet(cacheKey, resultBytes);
+        return resultBytes;
+      }
+
+      // =========================================================================
+      // 4. INPUT & LOCKSTEP NET ENGINE WIRING
+      // =========================================================================
+      const input = window.RaidenInput.createInputManager();
+      const BTN = window.RaidenInput.BTN;
+
+      function getRelayBaseUrl() {
+        const custom = (window.RAIDEN_RELAY_URL || "").trim().replace(/\/+$/, "");
+        return custom || window.location.origin;
+      }
+
+      function getSaveStateSliceInfo() {
+        if (!fnSaveStateInfo || !activeModule) return null;
+        const infoStr = fnSaveStateInfo();
+        const parts = String(infoStr || "").split("|");
+        if (parts[2] !== "1") return null;
+        const size = Number.parseInt(parts[0], 10);
+        const ptr = Number.parseInt(parts[1], 10);
+        if (!size || !ptr) return null;
+        return { ptr, size };
+      }
+
+      function captureRawSaveState() {
+        const info = getSaveStateSliceInfo();
+        if (!info) return null;
+        return new Uint8Array(activeModule.HEAPU8.buffer.slice(info.ptr, info.ptr + info.size));
+      }
+
+      function queueRawSaveStateLoad(rawBytes) {
+        if (!activeModule || !fnLoadState) return false;
+        input.resetAllPorts(fnSimulateInput);
+        activeModule.FS.writeFile("/coop_sync.state", rawBytes);
+        fnLoadState("/coop_sync.state", 0);
+        return true;
+      }
+
+      function computeStateChecksum() {
+        const info = getSaveStateSliceInfo();
+        if (!info) return null;
+        const heap = activeModule.HEAPU8;
+        let h = 0x811c9dc5;
+        const step = Math.max(1, Math.floor(info.size / 4096));
+        for (let i = 0; i < info.size; i += step) {
+          h = Math.imul(h ^ heap[info.ptr + i], 0x01000193) >>> 0;
+        }
+        return (h ^ info.size) >>> 0;
+      }
+
+      const net = window.RaidenNet.createNetEngine({
+        getRelayBaseUrl,
+        getGameId: () => currentGame,
+        isEmulatorReady: () => emulatorReady,
+        captureSaveState: captureRawSaveState,
+        queueLoadSaveState: queueRawSaveStateLoad,
+        getStateChecksum: computeStateChecksum,
+        sampleLocalInput: (port, includeKb, tick) => input.sampleLocalPlayer(port, includeKb, tick),
+        applyPortInput: (port, mask) => input.applyMaskToPort(fnSimulateInput, port, mask),
+        resetAllPorts: () => input.resetAllPorts(fnSimulateInput),
+        getCoreFrameCount: () => (fnGetFrameCount ? fnGetFrameCount() : coreFrameCount),
+        onStatusChange: updateNetworkUI,
+        onSyncProgress: setSyncProgress,
+        onToast: showToast,
+        onRemoteGameSwitch: async (gameId) => {
+          if (!GAMES[gameId] || gameId === currentGame) return;
+          showToast(`Host switched cabinet to ${GAMES[gameId].fullTitle}`);
+          await bootGame(gameId);
+        },
+      });
+
+      function onPreMainLoop() {
+        const shouldRun = net.onPreMainLoop();
+        if (shouldRun && emulatorReady) {
+          coreFrameCount++;
+          fpsFrames++;
+          const now = performance.now();
+          if (now - fpsLastMs >= 1000) {
+            measuredFps = Math.round((fpsFrames * 1000) / (now - fpsLastMs));
+            fpsFrames = 0;
+            fpsLastMs = now;
+            document.getElementById("meta-fps").textContent = `${measuredFps} FPS`;
+            const gpCount = input.getConnectedGamepadCount();
+            const gpEl = document.getElementById("gamepad-indicator");
+            if (gpEl) {
+              gpEl.textContent = gpCount > 0 ? `${gpCount} GAMEPAD${gpCount > 1 ? "S" : ""}` : "KEYBOARD";
+              gpEl.style.color = gpCount > 0 ? "var(--green)" : "var(--text-muted)";
+            }
+          }
+        }
+        return shouldRun;
+      }
+
+      function updateNetworkUI(st) {
+        const p1State = document.getElementById("p1-state");
+        const p2State = document.getElementById("p2-state");
+        const bezelTransport = document.getElementById("bezel-transport");
+
+        if (!st || st.mode === "solo") {
+          elNetPill.className = "";
+          elNetPillText.textContent = "Solo / Local 2P";
+          elBtnInvite.style.display = "none";
+          elBtnResync.style.display = "none";
+          elBtnLeave.style.display = "none";
+          if (p1State) { p1State.textContent = "LOCAL"; p1State.className = "pilot-state ready"; }
+          if (p2State) { p2State.textContent = "LOCAL / OPEN"; p2State.className = "pilot-state"; }
+          if (bezelTransport) bezelTransport.textContent = "LOCAL";
+          return;
+        }
+
+        elBtnInvite.style.display = "inline-flex";
+        elBtnLeave.style.display = "inline-flex";
+        elBtnResync.style.display = st.mode === "host" && st.peerConnected ? "inline-flex" : "none";
+
+        const roleLabel = st.mode === "host" ? "P1 Host" : "P2 Wingman";
+        if (!st.peerConnected) {
+          elNetPill.className = "waiting";
+          elNetPillText.textContent = `#${st.roomId} (${roleLabel}) · Waiting...`;
+          if (p1State) { p1State.textContent = st.mode === "host" ? "YOU (HOST)" : "HOST"; p1State.className = "pilot-state ready"; }
+          if (p2State) { p2State.textContent = "WAITING..."; p2State.className = "pilot-state"; }
+          if (bezelTransport) bezelTransport.textContent = "WAITING";
+        } else if (st.syncInProgress || !st.lockstepActive) {
+          elNetPill.className = "waiting";
+          elNetPillText.textContent = `#${st.roomId} · Syncing State...`;
+          if (bezelTransport) bezelTransport.textContent = "SYNCING";
+        } else {
+          elNetPill.className = st.driftWarning ? "drift" : "online";
+          const linkLabel = st.transport === "p2p" ? "P2P" : "Relay";
+          const pingLabel = st.rtt > 0 ? ` ${st.rtt}ms` : "";
+          const driftLabel = st.driftWarning ? " · DRIFT" : "";
+          elNetPillText.textContent = `#${st.roomId} (${roleLabel} · ${linkLabel}${pingLabel}${driftLabel})`;
+          if (p1State) {
+            p1State.textContent = st.mode === "host" ? "YOU (HOST)" : "ONLINE";
+            p1State.className = "pilot-state ready";
+          }
+          if (p2State) {
+            p2State.textContent = st.mode === "guest" ? "YOU (P2)" : "ONLINE";
+            p2State.className = "pilot-state ready";
+          }
+          if (bezelTransport) bezelTransport.textContent = `${linkLabel.toUpperCase()}${pingLabel}`;
+        }
+      }
+
+      // =========================================================================
+      // 5. EMULATOR BOOT & CLEAN HOT-SWAP
+      // =========================================================================
+      function syncAudioGain() {
+        try {
+          if (activeModule?.AL?.currentCtx?.gain?.gain) {
+            activeModule.AL.currentCtx.gain.gain.value = audioMuted ? 0 : 1;
+          }
+          if (activeModule?.AL?.currentCtx?.audioCtx?.state === "suspended") {
+            activeModule.AL.currentCtx.audioCtx.resume().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      function teardownCurrentEmulator() {
+        emulatorReady = false;
+        if (!activeModule) return;
+        try { activeModule.pauseMainLoop?.(); } catch (_) {}
+        try { activeModule.removeAllEventListeners?.(); } catch (_) {}
+        try {
+          if (activeModule.AL && activeModule.AL.contexts) {
+            for (const id of Object.keys(activeModule.AL.contexts)) {
+              const ctx = activeModule.AL.contexts[id];
+              if (ctx?.interval) clearInterval(ctx.interval);
+              if (ctx?.audioCtx?.close) ctx.audioCtx.close().catch(() => {});
+            }
+          }
+        } catch (_) {}
+        activeModule = null;
+        fnSimulateInput = null;
+        fnSaveStateInfo = null;
+        fnLoadState = null;
+
+        const oldCanvas = document.getElementById("canvas");
+        const newCanvas = document.createElement("canvas");
+        newCanvas.id = "canvas";
+        newCanvas.className = oldCanvas.className;
+        newCanvas.width = GAMES[currentGame]?.w || 240;
+        newCanvas.height = GAMES[currentGame]?.h || 320;
+        newCanvas.tabIndex = 0;
+        oldCanvas.replaceWith(newCanvas);
+      }
+
+      async function bootGame(gameId) {
+        if (!GAMES[gameId]) gameId = "raidenu";
+        const mySeq = ++bootSequence;
+        bootInProgress = true;
+        currentGame = gameId;
+        updateGameChrome(gameId);
+
+        teardownCurrentEmulator();
+
+        const g = GAMES[gameId];
+        setBootStatus(
+          `Loading ${g.fullTitle}`,
+          "Preparing Seibu Kaihatsu Arcade PCB & FBNeo Core...",
+          4,
+          "Checking local IndexedDB cache..."
+        );
+
+        try {
+          const wasmBytes = await ensureCoreWasmLoaded();
+          if (mySeq !== bootSequence) return;
+          const romBytes = await loadRomArchive(gameId, 40, 88);
+          if (mySeq !== bootSequence) return;
+
+          setBootStatus(null, null, 92, "Initializing FBNeo Libretro WebAssembly Runtime...");
+
+          const canvasEl = document.getElementById("canvas");
+          const mod = await window.EJS_Runtime({
+            wasmBinary: wasmBytes.buffer.slice(
+              wasmBytes.byteOffset,
+              wasmBytes.byteOffset + wasmBytes.byteLength
+            ),
+            canvas: canvasEl,
+            parent: canvasEl.parentElement || document.body,
+            noInitialRun: true,
+            preMainLoop: onPreMainLoop,
+            getSavExt: () => ".srm",
+            callbacks: {
+              setupCoreSettingFile: () => {},
+            },
+            print: () => {},
+            printErr: () => {},
+          });
+
+          if (mySeq !== bootSequence) {
+            try { mod.pauseMainLoop?.(); } catch (_) {}
+            return;
+          }
+
+          activeModule = mod;
+          const FS = mod.FS;
+
+          try { FS.mkdir("/home"); } catch (_) {}
+          try { FS.mkdir("/home/web_user"); } catch (_) {}
+          try { FS.mkdir("/home/web_user/.config"); } catch (_) {}
+          try { FS.mkdir("/home/web_user/.config/retroarch"); } catch (_) {}
+          try { FS.mkdir("/home/web_user/retroarch"); } catch (_) {}
+          try { FS.mkdir("/home/web_user/retroarch/userdata"); } catch (_) {}
+          try { FS.mkdir("/home/web_user/retroarch/userdata/system"); } catch (_) {}
+
+          const retroCfg = [
+            'savestate_file_compression = "false"',
+            'notification_show_save_state = "false"',
+            'notification_show_cheats_applied = "false"',
+            'notification_show_patch_applied = "false"',
+            'notification_show_config_override_load = "false"',
+            'notification_show_remap_load = "false"',
+            'video_allow_rotate = "true"',
+            'video_vsync = "true"',
+            'audio_latency = "64"',
+            "",
+          ].join("\n");
+          FS.writeFile("/home/web_user/.config/retroarch/retroarch.cfg", retroCfg);
+
+          const coreOpts = [
+            'fbneo-vertical-mode = "disabled"',
+            'fbneo-frameskip-type = "disabled"',
+            'fbneo-allow-depth-32 = "enabled"',
+            "",
+          ].join("\n");
+          FS.writeFile("/home/web_user/.config/retroarch/retroarch-core-options.cfg", coreOpts);
+
+          FS.writeFile(`/${gameId}.zip`, romBytes);
+
+          setBootStatus(null, null, 98, `Booting ${g.fullTitle}...`);
+
+          mod.callMain([`/${gameId}.zip`]);
+          mod.resumeMainLoop();
+          mod._ejs_set_keyboard_enabled?.(0);
+
+          fnSimulateInput = mod.cwrap("simulate_input", "null", ["number", "number", "number"]);
+          fnSaveStateInfo = mod.cwrap("save_state_info", "string", []);
+          fnLoadState = mod.cwrap("load_state", "number", ["string", "number"]);
+          fnGetFrameCount = mod.cwrap("get_current_frame_count", "number", []);
+
+          input.resetAllPorts(fnSimulateInput);
+          coreFrameCount = 0;
+          emulatorReady = true;
+          bootInProgress = false;
+          syncAudioGain();
+
+          hideBootOverlay();
+          net.notifyEmulatorBooted();
+        } catch (err) {
+          console.error("[RaidenWeb] Boot failed:", err);
+          bootInProgress = false;
+          setBootStatus("Arcade Boot Error", err.message || String(err), 100, "Try refreshing the page.");
+        }
+      }
+
+      // =========================================================================
+      // 6. UI EVENTS, LIVE KEYCAPS, ROOM BROWSER & TOUCH FLIGHT PAD
+      // =========================================================================
+      function openModal(id) {
+        document.getElementById(id)?.classList.add("open");
+      }
+      function closeModal(id) {
+        document.getElementById(id)?.classList.remove("open");
+        input.cancelCapture();
+      }
+
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+      });
+
+      document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+        backdrop.addEventListener("click", (e) => {
+          if (e.target === backdrop) closeModal(backdrop.id);
+        });
+      });
+
+      // Live Side-Bezel Keycap Illumination + Clickable Arcade Buttons
+      function refreshKeycapLabels() {
+        const b = input.getBinds();
+        const fmt = window.RaidenInput.formatKeyCode;
+        document.getElementById("cap-up").textContent = fmt(b.up);
+        document.getElementById("cap-down").textContent = fmt(b.down);
+        document.getElementById("cap-left").textContent = fmt(b.left);
+        document.getElementById("cap-right").textContent = fmt(b.right);
+        document.getElementById("cap-fire").innerHTML = `${fmt(b.fire)} <small>FIRE</small>`;
+        document.getElementById("cap-bomb").innerHTML = `${fmt(b.bomb)} <small>BOMB</small>`;
+        document.getElementById("cap-coin").innerHTML = `${fmt(b.coin)} <small>COIN</small>`;
+        document.getElementById("cap-start").innerHTML = `${fmt(b.start)} <small>START</small>`;
+      }
+
+      input.setOnLiveStateChange((mask) => {
+        const map = [
+          ["cap-up", BTN.UP],
+          ["cap-down", BTN.DOWN],
+          ["cap-left", BTN.LEFT],
+          ["cap-right", BTN.RIGHT],
+          ["cap-fire", BTN.FIRE],
+          ["cap-bomb", BTN.BOMB],
+          ["cap-coin", BTN.COIN],
+          ["cap-start", BTN.START],
+        ];
+        for (const [id, bit] of map) {
+          document.getElementById(id)?.classList.toggle("lit", (mask & bit) !== 0);
+        }
+      });
+
+      document.getElementById("cap-coin")?.addEventListener("click", () => {
+        syncAudioGain();
+        input.pulseCoin(0, 8);
+        showToast("🪙 Coin Inserted!");
+      });
+      document.getElementById("cap-start")?.addEventListener("click", () => {
+        syncAudioGain();
+        input.pulseStart(0, 8);
+      });
+
+      // Game Switcher
+      document.querySelectorAll(".game-tab").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const nextGame = btn.getAttribute("data-game");
+          if (!nextGame || nextGame === currentGame || bootInProgress) return;
+          const st = net.getStatus();
+          if (st.mode === "guest" && st.peerConnected) {
+            showToast("Only Player 1 (Host) can switch arcade cabinets during Co-op.");
+            return;
+          }
+          await bootGame(nextGame);
+          if (st.mode === "host") {
+            net.notifyHostGameChanged(nextGame);
+          }
+        });
+      });
+
+      // Coin & Start buttons
+      document.getElementById("btn-coin").addEventListener("click", () => {
+        syncAudioGain();
+        input.pulseCoin(0, 8);
+        if (net.getStatus().mode === "solo") input.pulseCoin(1, 8);
+        showToast("🪙 Coin Inserted!");
+        document.getElementById("canvas")?.focus();
+      });
+
+      document.getElementById("btn-start").addEventListener("click", () => {
+        syncAudioGain();
+        input.pulseStart(0, 8);
+        document.getElementById("canvas")?.focus();
+      });
+
+      // Autofire Selector
+      function syncAutofireUI() {
+        const cur = input.getAutofireMode();
+        document.querySelectorAll("#autofire-seg .seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-autofire") === cur);
+        });
+      }
+      document.querySelectorAll("#autofire-seg .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          input.setAutofireMode(btn.getAttribute("data-autofire"));
+          syncAutofireUI();
+          showToast(`Autofire set to ${input.getAutofireMode().toUpperCase()}`);
+        });
+      });
+      syncAutofireUI();
+
+      // Lockstep Delay Selector
+      document.querySelectorAll("#delay-seg .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const d = Number.parseInt(btn.getAttribute("data-delay"), 10) || 2;
+          net.setInputDelay(d);
+          document.querySelectorAll("#delay-seg .seg-btn").forEach((b) => {
+            b.classList.toggle("active", Number(b.getAttribute("data-delay")) === d);
+          });
+          showToast(`Lockstep delay set to ${d} frame${d > 1 ? "s" : ""} (${d * 17}ms)`);
+        });
+      });
+
+      // Display Toggles (CRT, Pixel Sharp, 90° TATE, Focus, Fullscreen, Audio)
+      document.getElementById("btn-crt").addEventListener("click", (e) => {
+        const on = elCrtOverlay.classList.toggle("enabled");
+        e.currentTarget.classList.toggle("active-toggle", on);
+      });
+
+      document.getElementById("btn-sharp").addEventListener("click", (e) => {
+        const canvas = document.getElementById("canvas");
+        const smooth = canvas.classList.toggle("smooth");
+        e.currentTarget.classList.toggle("active-toggle", !smooth);
+        e.currentTarget.textContent = smooth ? "Smooth Filter" : "Pixel Sharp";
+      });
+
+      document.getElementById("btn-tate").addEventListener("click", (e) => {
+        const on = elStageWrap.classList.toggle("tate-90");
+        e.currentTarget.classList.toggle("active-toggle", on);
+        showToast(on ? "🖥 90° TATE Mode Enabled" : "Standard Upright Vertical Mode");
+      });
+
+      function toggleFocusMode() {
+        document.body.classList.toggle("focus-mode");
+      }
+      document.getElementById("btn-focus").addEventListener("click", toggleFocusMode);
+      document.getElementById("exit-focus-btn").addEventListener("click", toggleFocusMode);
+
+      document.getElementById("btn-fullscreen").addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      document.getElementById("btn-mute").addEventListener("click", (e) => {
+        audioMuted = !audioMuted;
+        document.getElementById("icon-audio-on").style.display = audioMuted ? "none" : "block";
+        document.getElementById("icon-audio-off").style.display = audioMuted ? "block" : "none";
+        e.currentTarget.classList.toggle("danger", audioMuted);
+        syncAudioGain();
+      });
+
+      // Global Shortcuts (F2 Rooms, F9 Focus)
+      window.addEventListener("keydown", (e) => {
+        syncAudioGain();
+        if (e.code === "F2") {
+          e.preventDefault();
+          openRoomsModal();
+        } else if (e.code === "F9") {
+          e.preventDefault();
+          toggleFocusMode();
+        }
+      });
+
+      // =========================================================================
+      // 7. ROOM BROWSER & INVITE LINKS
+      // =========================================================================
+      function randomRoomCode() {
+        const words = ["ACE", "SKY", "RED", "JET", "FOX", "RAY"];
+        const w = words[Math.floor(Math.random() * words.length)];
+        const n = Math.floor(10 + Math.random() * 89);
+        return `${w}${n}`;
+      }
+
+      function copyInviteLink(codeOverride) {
+        const code = codeOverride || net.getStatus().roomId;
+        if (!code) return;
+        const u = new URL(window.location.href);
+        u.searchParams.set("game", currentGame);
+        u.searchParams.set("room", code);
+        navigator.clipboard?.writeText(u.toString()).catch(() => {});
+        showToast(`📋 Invite link copied for Sortie #${code}!`);
+      }
+
+      async function refreshRoomsList() {
+        const listEl = document.getElementById("room-list");
+        listEl.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-muted); font-size:12px;">Scanning open sorties...</div>`;
+        try {
+          const res = await fetch(`${getRelayBaseUrl()}/api/rooms`, { cache: "no-store" });
+          const data = await res.json();
+          const rooms = data.rooms || [];
+          if (rooms.length === 0) {
+            listEl.innerHTML = `<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:12px;">No open sorties right now. Click <strong>Host &amp; Copy Invite</strong> to launch one!</div>`;
+            return;
+          }
+          listEl.innerHTML = "";
+          for (const r of rooms) {
+            const gInfo = GAMES[r.game] || GAMES.raidenu;
+            const full = r.playerCount >= (r.maxPlayers || 2);
+            const item = document.createElement("div");
+            item.className = "room-item";
+            item.innerHTML = `
+              <div>
+                <div class="room-name">${r.name} <span style="color:var(--gold); font-family:var(--font-mono); font-size:11px;">#${r.id}</span></div>
+                <div class="room-meta">${gInfo.fullTitle} · ${r.playerCount}/${r.maxPlayers || 2} Pilots</div>
+              </div>
+            `;
+            const joinBtn = document.createElement("button");
+            joinBtn.className = full ? "btn" : "btn primary";
+            joinBtn.disabled = full;
+            joinBtn.textContent = full ? "Full (2/2)" : "Join P2";
+            joinBtn.addEventListener("click", () => {
+              closeModal("modal-rooms");
+              net.connectToRoom(r.id, { name: r.name });
+            });
+            item.appendChild(joinBtn);
+            listEl.appendChild(item);
+          }
+        } catch (err) {
+          listEl.innerHTML = `<div style="text-align:center; padding:16px; color:var(--red); font-size:12px;">Could not reach Relay Hub (${err.message}).</div>`;
+        }
+      }
+
+      function openRoomsModal() {
+        const codeInput = document.getElementById("room-code-input");
+        const nameInput = document.getElementById("room-name-input");
+        if (!codeInput.value) codeInput.value = net.getStatus().roomId || randomRoomCode();
+        if (!nameInput.value) nameInput.value = `${GAMES[currentGame].title} Co-op`;
+        openModal("modal-rooms");
+        refreshRoomsList();
+      }
+
+      document.getElementById("btn-rooms").addEventListener("click", openRoomsModal);
+      document.getElementById("net-pill").addEventListener("click", openRoomsModal);
+      document.getElementById("bezel-join-btn").addEventListener("click", openRoomsModal);
+      document.getElementById("bezel-host-btn").addEventListener("click", () => {
+        const code = randomRoomCode();
+        net.connectToRoom(code, { name: `${GAMES[currentGame].title} Co-op`, create: true });
+        copyInviteLink(code);
+      });
+      document.getElementById("btn-refresh-rooms").addEventListener("click", refreshRoomsList);
+
+      document.getElementById("btn-host-room").addEventListener("click", () => {
+        const code = (document.getElementById("room-code-input").value || randomRoomCode()).trim().toUpperCase();
+        const name = (document.getElementById("room-name-input").value || `${GAMES[currentGame].title} Co-op`).trim();
+        closeModal("modal-rooms");
+        net.connectToRoom(code, { name, create: true });
+        copyInviteLink(code);
+      });
+
+      document.getElementById("btn-join-room").addEventListener("click", () => {
+        const code = (document.getElementById("room-code-input").value || "").trim().toUpperCase();
+        if (!code) {
+          showToast("Enter a Room Code first.");
+          return;
+        }
+        closeModal("modal-rooms");
+        net.connectToRoom(code, {});
+      });
+
+      elBtnInvite.addEventListener("click", () => copyInviteLink());
+      elBtnResync.addEventListener("click", () => net.hostBroadcastSaveState());
+      elBtnLeave.addEventListener("click", () => net.disconnect());
+
+      // =========================================================================
+      // 8. KEYBIND REMAPPING MODAL
+      // =========================================================================
+      function renderBindList() {
+        const container = document.getElementById("bind-list");
+        const binds = input.getBinds();
+        const fmt = window.RaidenInput.formatKeyCode;
+        container.innerHTML = "";
+
+        document.getElementById("preset-wasd").classList.toggle("active-toggle", input.getPreset() === "wasd");
+        document.getElementById("preset-arrows").classList.toggle("active-toggle", input.getPreset() === "arrows");
+
+        for (const [action, label] of input.BIND_LABELS) {
+          const row = document.createElement("div");
+          row.className = "bind-row";
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = label;
+          const btn = document.createElement("button");
+          btn.className = "btn bind-btn";
+          btn.textContent = fmt(binds[action]);
+          btn.addEventListener("click", () => {
+            container.querySelectorAll(".bind-btn").forEach((b) => b.classList.remove("listening"));
+            btn.classList.add("listening");
+            btn.textContent = "Press key...";
+            input.captureNextKey((code) => {
+              btn.classList.remove("listening");
+              if (code) {
+                input.setBind(action, code);
+                refreshKeycapLabels();
+              }
+              renderBindList();
+            });
+          });
+          row.appendChild(nameSpan);
+          row.appendChild(btn);
+          container.appendChild(row);
+        }
+      }
+
+      function openControlsModal() {
+        renderBindList();
+        openModal("modal-controls");
+      }
+
+      document.getElementById("btn-controls").addEventListener("click", openControlsModal);
+      document.getElementById("btn-bezel-controls").addEventListener("click", openControlsModal);
+      document.getElementById("preset-wasd").addEventListener("click", () => {
+        input.applyPreset("wasd");
+        refreshKeycapLabels();
+        renderBindList();
+      });
+      document.getElementById("preset-arrows").addEventListener("click", () => {
+        input.applyPreset("arrows");
+        refreshKeycapLabels();
+        renderBindList();
+      });
+      document.getElementById("btn-reset-binds").addEventListener("click", () => {
+        input.resetBinds();
+        refreshKeycapLabels();
+        renderBindList();
+        showToast("Keybinds reset to defaults.");
+      });
+
+      // =========================================================================
+      // 9. MOBILE 1:1 RELATIVE TOUCH-DRAG FLIGHT PAD
+      // =========================================================================
+      const elTouchDeck = document.getElementById("touch-deck");
+      const elFlightPad = document.getElementById("flight-pad");
+      const elFlightPuck = document.getElementById("flight-puck");
+      const isCoarsePointer = window.matchMedia?.("(pointer: coarse)").matches;
+
+      if (isCoarsePointer || window.innerWidth <= 760) {
+        elTouchDeck.classList.add("visible");
+        document.getElementById("btn-touch-toggle").classList.add("active-toggle");
+      }
+
+      document.getElementById("btn-touch-toggle").addEventListener("click", (e) => {
+        const vis = elTouchDeck.classList.toggle("visible");
+        e.currentTarget.classList.toggle("active-toggle", vis);
+      });
+
+      let dragPointerId = null;
+      let anchorX = 0;
+      let anchorY = 0;
+
+      function updateRelativeFlight(clientX, clientY) {
+        const dx = clientX - anchorX;
+        const dy = clientY - anchorY;
+        const dist = Math.hypot(dx, dy);
+        const deadzone = 7;
+        const followRadius = 26;
+
+        let dir = 0;
+        if (dist > deadzone) {
+          if (Math.abs(dx) > dist * 0.34) {
+            dir |= dx < 0 ? BTN.LEFT : BTN.RIGHT;
+          }
+          if (Math.abs(dy) > dist * 0.34) {
+            dir |= dy < 0 ? BTN.UP : BTN.DOWN;
+          }
+        }
+        // Smoothly trail anchor behind finger so direction reversals feel 1:1 instant
+        if (dist > followRadius) {
+          const pull = (dist - followRadius) / dist;
+          anchorX += dx * pull;
+          anchorY += dy * pull;
+        }
+        input.setTouchDragDirMask(dir);
+
+        const rect = elFlightPad.getBoundingClientRect();
+        elFlightPuck.style.left = `${Math.max(22, Math.min(rect.width - 22, clientX - rect.left))}px`;
+        elFlightPuck.style.top = `${Math.max(22, Math.min(rect.height - 22, clientY - rect.top))}px`;
+      }
+
+      elFlightPad.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        syncAudioGain();
+        dragPointerId = e.pointerId;
+        elFlightPad.setPointerCapture?.(e.pointerId);
+        anchorX = e.clientX;
+        anchorY = e.clientY;
+        elFlightPuck.classList.add("active");
+        updateRelativeFlight(e.clientX, e.clientY);
+      });
+
+      elFlightPad.addEventListener("pointermove", (e) => {
+        if (dragPointerId !== e.pointerId) return;
+        e.preventDefault();
+        updateRelativeFlight(e.clientX, e.clientY);
+      });
+
+      const stopFlightDrag = (e) => {
+        if (dragPointerId !== e.pointerId) return;
+        dragPointerId = null;
+        elFlightPuck.classList.remove("active");
+        input.setTouchDragDirMask(0);
+      };
+      elFlightPad.addEventListener("pointerup", stopFlightDrag);
+      elFlightPad.addEventListener("pointercancel", stopFlightDrag);
+
+      function bindTouchAction(elId, bit) {
+        const btn = document.getElementById(elId);
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          syncAudioGain();
+          btn.setPointerCapture?.(e.pointerId);
+          btn.classList.add("pressed");
+          input.setTouchBit(bit, true);
+          navigator.vibrate?.(10);
+        });
+        const up = (e) => {
+          e.preventDefault();
+          btn.classList.remove("pressed");
+          input.setTouchBit(bit, false);
+        };
+        btn.addEventListener("pointerup", up);
+        btn.addEventListener("pointercancel", up);
+      }
+
+      bindTouchAction("touch-fire", BTN.FIRE);
+      bindTouchAction("touch-bomb", BTN.BOMB);
+      document.getElementById("touch-coin").addEventListener("click", () => {
+        syncAudioGain();
+        input.pulseCoin(0, 8);
+        showToast("🪙 Coin Inserted!");
+      });
+      document.getElementById("touch-start").addEventListener("click", () => {
+        syncAudioGain();
+        input.pulseStart(0, 8);
+      });
+
+      // =========================================================================
+      // 10. DEBUG / VERIFICATION HOOK & STARTUP
+      // =========================================================================
+      window.__RAIDEN_DEBUG__ = {
+        getGame: () => currentGame,
+        isReady: () => emulatorReady,
+        getCoreFrameCount: () => (fnGetFrameCount ? fnGetFrameCount() : coreFrameCount),
+        getFps: () => measuredFps,
+        getCanvasInfo: () => {
+          const c = document.getElementById("canvas");
+          const r = c.getBoundingClientRect();
+          return {
+            width: c.width,
+            height: c.height,
+            clientWidth: Math.round(r.width),
+            clientHeight: Math.round(r.height),
+          };
+        },
+        bootGame: (id) => bootGame(id),
+        testSaveState: () => {
+          const t0 = performance.now();
+          const raw = captureRawSaveState();
+          const tCapture = performance.now() - t0;
+          if (!raw) return { ok: false };
+          const t1 = performance.now();
+          const loaded = queueRawSaveStateLoad(raw);
+          const tLoad = performance.now() - t1;
+          return {
+            ok: loaded,
+            size: raw.byteLength,
+            captureMs: Number(tCapture.toFixed(2)),
+            loadMs: Number(tLoad.toFixed(2)),
+            checksum: computeStateChecksum(),
+          };
+        },
+        pulseCoin: (port = 0) => input.pulseCoin(port, 10),
+        pulseStart: (port = 0) => input.pulseStart(port, 10),
+        setTouchBit: (bit, down) => input.setTouchBit(bit, down),
+        connectToRoom: (code, opts) => net.connectToRoom(code, opts),
+        getChecksum: () => computeStateChecksum(),
+        getRawFrameCount: () => (fnGetFrameCount ? fnGetFrameCount() : 0),
+        captureRaw: () => captureRawSaveState(),
+        queueLoadRaw: (raw) => queueRawSaveStateLoad(raw),
+        disconnect: () => net.disconnect(),
+        getNetStatus: () => net.getStatus(),
+      };
+
+      refreshKeycapLabels();
+      updateGameChrome(currentGame);
+
+      // Boot initial game & auto-join room if `?room=` is present
+      const initialRoom = (urlParams.get("room") || "").trim();
+      bootGame(currentGame).then(() => {
+        if (initialRoom) {
+          net.connectToRoom(initialRoom, {});
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

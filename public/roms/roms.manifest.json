@@ -1,0 +1,50 @@
+{
+  "raidenu": {
+    "id": "raidenu",
+    "name": "raidenu.zip",
+    "title": "Raiden (1990)",
+    "shortTitle": "Raiden",
+    "year": "1990",
+    "subtitle": "Original Arcade \u2014 US Set 1",
+    "nativeWidth": 224,
+    "nativeHeight": 256,
+    "chips": 13,
+    "size": 995813,
+    "crc32": "d9755add",
+    "sha256": "7faee4585937d4eaf0f0cee9e5bd503baf888f22c437e24d41cf157abec247d2",
+    "chunked": false,
+    "url": "roms/raidenu.zip"
+  },
+  "raiden2eua": {
+    "id": "raiden2eua",
+    "name": "raiden2eua.zip",
+    "title": "Raiden II (1993)",
+    "shortTitle": "Raiden II",
+    "year": "1993",
+    "subtitle": "Arcade \u2014 US Set 1 (Balanced)",
+    "nativeWidth": 240,
+    "nativeHeight": 320,
+    "chips": 17,
+    "size": 10707559,
+    "crc32": "875dd45a",
+    "sha256": "c0b6a05582c8c5406ac6619a1979c606c69249907064e104a4bd488b978a29f9",
+    "chunked": false,
+    "url": "roms/raiden2eua.zip"
+  },
+  "raidendxu": {
+    "id": "raidendxu",
+    "name": "raidendxu.zip",
+    "title": "Raiden DX (1994)",
+    "shortTitle": "Raiden DX",
+    "year": "1994",
+    "subtitle": "Deluxe Arcade \u2014 US Set",
+    "nativeWidth": 240,
+    "nativeHeight": 320,
+    "chips": 15,
+    "size": 11342581,
+    "crc32": "93bfde24",
+    "sha256": "7ad47c018d525b955b8bfb6b7460b56e07cc4b321e256c4c122832cf6c2a0579",
+    "chunked": false,
+    "url": "roms/raidendxu.zip"
+  }
+}

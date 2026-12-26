@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.cache/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+# Exclude outer raw download zips (unpacked verified ROMs live in public/roms/)
+/Raiden_*.zip
+/Raiden-*.zip

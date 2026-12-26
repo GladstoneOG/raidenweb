@@ -1,0 +1,9 @@
+{
+  "name": "fbneo_libretro",
+  "js": "cores/fbneo_libretro.js",
+  "wasm": "cores/fbneo_libretro.wasm.bin",
+  "gzipped": true,
+  "size": 11324435,
+  "crc32": "2bf2c8bb",
+  "sha256": "8c8d81961d9e2e660fd5a57bea79267ddbff50da49a7fbae3f6314b104b77693"
+}

@@ -1,0 +1,23 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "raidenweb"
+main = "cloudflare_worker.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# Static game assets (HTML, JS, FBNeo WASM core, Raiden I/II/DX ROMs)
+# Every file in ./public is <18 MiB to stay well under Cloudflare Workers' 25 MiB per-file limit
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/ws"]
+
+# Durable Object binding for the global 2-Player Co-op Relay & Room Browser
+[durable_objects]
+bindings = [
+  { name = "RELAY_HUB", class_name = "RaidenRelayHub" }
+]
+
+# SQLite-backed Durable Objects (100% compatible with Cloudflare Workers Free Plan, no credit card)
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RaidenRelayHub"]

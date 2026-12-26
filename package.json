@@ -1,0 +1,31 @@
+{
+  "name": "raidenweb",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Raiden Anthology (Raiden, Raiden II & Raiden DX) Browser Port with 2-Player Online Lockstep Co-op via WebRTC P2P & Cloudflare Durable Objects",
+  "homepage": "https://raidenweb.johansans999.workers.dev",
+  "main": "server.js",
+  "scripts": {
+    "build:assets": "python tools/build_assets.py",
+    "dev": "node server.js",
+    "start": "node server.js",
+    "cf:dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  },
+  "keywords": [
+    "raiden",
+    "raiden-ii",
+    "raiden-dx",
+    "shmup",
+    "shoot-em-up",
+    "fbneo",
+    "wasm",
+    "multiplayer",
+    "co-op",
+    "lockstep",
+    "webrtc",
+    "cloudflare-workers",
+    "durable-objects"
+  ],
+  "license": "MIT"
+}
